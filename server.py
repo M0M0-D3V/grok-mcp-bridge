@@ -5,7 +5,8 @@ from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
 
 load_dotenv()
-mcp = FastMCP("grok-bridge")
+port = int(os.environ.get("PORT", 8000))
+mcp = FastMCP("grok-bridge", host="0.0.0.0", port=port)
 
 @mcp.tool()
 def ask_grok(question: str) -> str:
