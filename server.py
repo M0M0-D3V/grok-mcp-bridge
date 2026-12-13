@@ -1,8 +1,11 @@
 import os
 
 import httpx
+import uvicorn
 from dotenv import load_dotenv
 from mcp.server.fastmcp import FastMCP
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import JSONResponse
 
 load_dotenv()
 port = int(os.environ.get("PORT", 8000))
@@ -29,5 +32,16 @@ def ask_grok(question: str) -> str:
     # 3. return the answer from response.json()["choices"][0]["message"]["content"]
     return response.json()["choices"][0]["message"]["content"]
 
+
+class BearerAuth(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        expected = os.environ.get("BRIDGE_TOKEN")
+        auth = request.headers.get("authorization", "")
+        if not expected or auth != f"Bearer {expected}":
+            return JSONResponse({"error": "unauthorized"}, status_code=401)
+        return await call_next(request)
+
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    app = mcp.streamable_http_app()
+    app.add_middleware(BearerAuth)
+    uvicorn.run(app, host="0.0.0.0", port=port)
